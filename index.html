@@ -1442,6 +1442,7 @@ function exportDialog(all=false){
   let ex=(ext,t,h)=>choice('file:'+ext+(all?'All':''),'export',t,h);
   choices+=ex('stl','STL','Binary triangle model for slicing')+(can?ex('step','STEP','AP214 faceted B-rep · polygonal curves'):'')+ex('obj','OBJ','Indexed polygon mesh')+(!all&&can?ex('dxf','DXF','2D cutting profile in millimetres'):'')+choice('toSheet','drawing','Engineering drawing','Open the drawing workspace')
  }
+ choices+='<p><a style="color:#145fbc" href="./plate.html" target="_blank" rel="noopener">Open the flat plate DXF worksheet ↗</a><br>Start a separate drawing from measured dimensions.</p>';
  modal('Export',choices)
 }
 function confirmNew(sample=false){
