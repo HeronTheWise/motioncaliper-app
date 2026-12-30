@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Draw rectangular plates with hole patterns from measured dimensions, check hole spacing and export an R12 DXF in millimetres. Free browser tool."><title>MotionCaliper | Flat plate quote request</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#182c46;background:#edf1f6}header{background:#132943;color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center}header strong{font-size:20px;letter-spacing:-1px}header b{color:#6ed3e5}header span{font:12px monospace;letter-spacing:1px}main{max-width:1190px;margin:auto;padding:25px 4%}h1{font-size:clamp(26px,4vw,38px);margin:0;letter-spacing:-.04em}p{margin:5px 0 22px;color:#455b73}.layout{display:grid;grid-template-columns:340px 1fr;gap:20px}form,section{border:1px solid #d4dce6;border-radius:12px;background:white;padding:20px;min-width:0}form{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:start}label{font-size:13px;font-weight:600;min-width:0}input,select,button{font:inherit;border:1px solid #b6c4d5;border-radius:6px;padding:10px;width:100%;color:inherit;background:#f8fafc;margin-top:5px}input:focus,button:focus,select:focus{outline:2px solid #006eb3}h2{font-size:16px;margin:0}.wide,h2{grid-column:1/-1}button{cursor:pointer;font-weight:600}button:hover{filter:brightness(.96)}button:disabled{opacity:.4;cursor:default}section h2{display:flex;justify-content:space-between}small{color:#35677b;font-weight:500}svg{width:100%;display:block;margin:16px 0;background:radial-gradient(#cddae5 .75px,transparent .9px) 0 0/15px 15px;background-color:#f8fbfe;border-radius:8px}pre{white-space:pre-wrap;word-break:break-word;font:14px/1.55 monospace;color:#173450;margin:8px 0 17px}.actions{display:flex;gap:9px}.primary{background:#1162ad;color:white;border-color:#1162ad}.note{font-size:13px;margin:18px 0 0}#err{color:#ac3717}#err:empty{display:none}#feedback{font-size:13px;color:#075871}
+@media(max-width:850px){.layout{grid-template-columns:1fr}form{gap:10px}section,form{padding:14px}.actions{flex-wrap:wrap}header span{font-size:10px}pre{font-size:12px}}@media print{header,form,.actions,#feedback,main>p{display:none}.layout{display:block}section{border:0}svg{max-height:45vh}body{background:white}}
+</style>
+<header><strong>Motion<b>Caliper</b></strong><span><a style="color:white" href="./">CAD Studio ↗</a></span></header>
+<main><h1>Request a flat plate quote</h1><p>Enter measured dimensions in millimetres. Share the drawing and request summary with your fabricator.</p>
+<div class="layout"><form id="form">
+<h2>Plate dimensions</h2>
+<label>Width (mm)<input required type="number" id="w" min="1" max="6000" step=".01" value="160"></label>
+<label>Height (mm)<input required type="number" id="h" min="1" max="6000" step=".01" value="90"></label>
+<label>Thickness (mm)<input required type="number" id="t" min=".1" max="100" step=".01" value="3"></label>
+<label>Quantity<input required type="number" id="q" min="1" max="100000" value="10"></label>
+<label class="wide">Material and grade<input required id="mat" maxlength="55" value="Stainless steel 304"></label>
+<label class="wide">Holes<select id="pattern"><option value="4">Four symmetric holes</option><option value="1">One central hole</option><option value="0">No holes</option></select></label>
+<label class="wide" id="diameter">Hole diameter (mm)<input required type="number" id="d" min=".01" max="6000" step=".01" value="8"></label>
+<label id="xx">Left edge to centre (mm)<input required type="number" id="x" min=".01" max="6000" step=".01" value="15"></label>
+<label id="yy">Bottom to centre (mm)<input required type="number" id="y" min=".01" max="6000" step=".01" value="12"></label>
+<label class="wide">Finish and tolerance requirements<input id="finish" maxlength="100" value="Deburr edges. Confirm tolerances before cutting."></label>
+<button type="reset" class="wide">Restore example</button>
+</form>
+<section><h2>Profile preview <small>mm &nbsp; / &nbsp; Quote only</small></h2>
+<p id="err" role="alert"></p>
+<svg id="drawing" viewBox="0 0 600 380" role="img" aria-label="Flat profile with overall dimensions"></svg>
+<h2>Request for quotation</h2><pre id="text"></pre>
+<div class="actions"><button class="primary" id="save">Save DXF</button><button id="copy">Copy request</button><button id="print">Print / PDF</button></div>
+<div id="feedback" role="status"></div><p class="note">All entries stay on this device. No request is sent automatically. Confirm units, material, tolerances and cutting limits with the shop. This pilot checks geometry only. The shop must review the file before any manufacturing.</p>
+</section></div></main>
+<script>
+const $=id=>document.getElementById(id),v=id=>Number($(id).value),fmt=z=>+z.toFixed(4);
+let file='',nameDXF='';
+function update(){
+let w=v('w'),h=v('h'),n=v('pattern'),x=n===4?v('x'):w/2,y=n===4?v('y'):h/2,d=n?v('d'):0,r=d/2;
+for(let [id,k,hide] of [['diameter','d',!n],['xx','x',n!==4],['yy','y',n!==4]]){$(id).hidden=hide;$(k).disabled=hide}
+let err=!$('form').checkValidity()||!$('mat').value.trim()?'Enter positive values within the field limits, a whole quantity and a material grade.':n&&(x<=r||y<=r)?'Each hole centre needs more than one radius of clearance from the plate edge.':n===4&&(w-2*x<=d||h-2*y<=d)?'Holes overlap, touch or cross the centreline. Reduce the offsets or diameter.':'';
+$('err').textContent=err;$('feedback').textContent='';for(let id of ['copy','print','save'])$(id).disabled=!!err;
+$('drawing').innerHTML='';$('text').textContent='';file='';if(err)return;
+let holes=n===4?[[x,y],[w-x,y],[w-x,h-y],[x,h-y]]:n?[[x,y]]:[];
+let k=Math.min(442/w,230/h),a=(600-w*k)/2,b=(380-h*k)/2,W=w*k,H=h*k;
+let svg='<g stroke="#12588c" stroke-width="2"><rect x="'+a+'" y="'+b+'" width="'+W+'" height="'+H+'" fill="#d9eaf8"/>';
+for(let [u,z] of holes){let X=a+u*k,Y=b+z*k;svg+='<circle cx="'+X+'" cy="'+Y+'" r="'+r*k+'" fill="white"/><path stroke-width="1" d="M'+(X-6)+' '+Y+'h12M'+X+' '+(Y-6)+'v12"/>'}
+svg+='</g><g transform="translate('+a+' '+b+')"><path stroke="#437386" fill="none" d="M0 -8V-44M'+W+' -8V-44M0 -32H'+W+'M-8 0H-44M-8 '+H+'H-44M-32 0V'+H+'"/><g font-family="monospace" font-size="17" text-anchor="middle" fill="#163854"><text x="'+W/2+'" y="-40">'+w+' mm</text><text transform="translate(-40 '+H/2+') rotate(-90)">'+h+' mm</text></g></g><text x="300" y="353" font-family="monospace" font-size="16" text-anchor="middle" fill="#163854">'+(n?n+' × Ø'+d+' mm  /  '+(n===4?'X '+x+'   Y '+y+' mm from edges':'Centred'):'Solid plate')+'</text>';
+$('drawing').innerHTML=svg;
+let length=2*(w+h)+n*Math.PI*d,area=w*h-n*Math.PI*r*r;
+nameDXF='MC-'+w+'x'+h+'-'+n+'H.dxf';
+$('text').textContent=['Please quote '+v('q')+' × flat rectangular plate, square corners.',$('mat').value.trim()+' | '+w+' × '+h+' × '+v('t')+' mm thick',n?n+' through hole'+(n>1?'s':'')+', Ø'+d+' mm. Centres from bottom left (mm) '+holes.map(([u,z])=>'('+fmt(u)+', '+fmt(z)+')').join(' '):'No holes.','Per part, '+length.toFixed(2)+' mm nominal cut length, '+(n+1)+' closed contours, '+area.toFixed(2)+' mm² net area.',$('finish').value.trim(),'Please confirm unit price, setup charges, tax and lead time.','Quote only. I will confirm the drawing before cutting.','DXF 1:1 in mm • '+nameDXF].filter(Boolean).join('\n');
+let L=[0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1009',0,'ENDSEC',0,'SECTION',2,'ENTITIES',0,'POLYLINE',8,'0',66,1,70,1,10,0,20,0,30,0];
+for(let [u,z] of [[0,0],[w,0],[w,h],[0,h]])L.push(0,'VERTEX',8,'0',10,u,20,z,30,0);
+L.push(0,'SEQEND',8,'0');for(let [u,z] of holes)L.push(0,'CIRCLE',8,'0',10,fmt(u),20,fmt(z),30,0,40,fmt(r));L.push(0,'ENDSEC',0,'EOF');file=L.join('\r\n')+'\r\n';
+}
+$('form').oninput=update;$('form').onreset=()=>setTimeout(update);$('form').onsubmit=e=>e.preventDefault();
+$('save').onclick=()=>{if(!file)return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([file],{type:'application/dxf'}));a.download=nameDXF;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);$('feedback').textContent='Import the R12 file in millimetres at 1:1. This DXF format is unitless.'};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('text').textContent);$('feedback').textContent='Copied. Attach the DXF separately.'}catch{let rng=document.createRange();rng.selectNodeContents($('text'));getSelection().removeAllRanges();getSelection().addRange(rng);$('feedback').textContent='Text selected. Use your device’s Copy command.'}};$('print').onclick=()=>window.print();update()
+</script></html>
